@@ -1,6 +1,6 @@
 /**
- * [INPUT]: 依赖 AppSettings、ClipboardMonitor、PasteSimulator 与 SettingsComponents
- * [OUTPUT]: 提供「粘贴与采集」设置分栏视图 CaptureSettingsTab（辅助功能权限检测/修复、自动粘贴、划词复制与离线 OCR）
+ * [INPUT]: 依赖 AppSettings、ClipboardMonitor、PasteSimulator（macOS 27.3 权限文案与深链）与 SettingsComponents
+ * [OUTPUT]: 提供「粘贴与采集」设置分栏视图 CaptureSettingsTab（权限检测/修复、自动粘贴、划词复制与离线 OCR）
  * [POS]: SettingsView 的粘贴与采集分类子页
  * [PROTOCOL]: Update this header on change, then check GEMINI.md
  */
@@ -18,10 +18,8 @@ public struct CaptureSettingsTab: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             SettingsGroupCard(
-                title: "系统辅助功能权限",
-                footer: isAccessibilityGranted
-                    ? nil
-                    : "本地重新编译或升级后若系统开关已亮但仍显示未授权，可点击「修复授权」一键重置 TCC 记录。"
+                title: "系统自动粘贴权限",
+                footer: isAccessibilityGranted ? nil : PasteSimulator.permissionSettingsHint
             ) {
                 HStack(spacing: 10) {
                     SettingsIconBadge(
@@ -30,7 +28,7 @@ public struct CaptureSettingsTab: View {
                     )
                     
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("自动粘贴权限 (Accessibility)")
+                        Text(PasteSimulator.permissionPaneTitle)
                             .font(.system(size: 12.5, weight: .medium))
                         Text(isAccessibilityGranted ? "已获得授权，选中历史记录可直接向当前窗口注入 ⌘V。" : "未获得授权。选中记录时将仅复制至剪贴板，需手动按键粘贴。")
                             .font(.system(size: 10.5))

@@ -127,9 +127,10 @@ public class FloatingPanel: NSPanel {
         PasteSimulator.shared.refreshAccessibilityStatus()
         
         positionWindow()
+        self.invalidateShadow()
         self.alphaValue = 0.0
         self.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
         
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.14

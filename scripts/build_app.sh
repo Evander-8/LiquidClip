@@ -19,12 +19,15 @@ rm -rf "${DIST_DIR}"
 mkdir -p "${MACOS_DIR}"
 mkdir -p "${RESOURCES_DIR}"
 
-# 2. Compile optimized release binary
+# 2. Compile optimized release binary against active Xcode macOS SDK (supports macOS 26/27 Liquid Glass via #available)
 echo "==> Compiling Swift sources..."
 mkdir -p /tmp/cache
+SDK_PATH="$(xcrun --sdk macosx --show-sdk-path)"
+echo "    SDK: ${SDK_PATH}"
 SWIFT_SOURCES=$(find Sources/LiquidClip -name "*.swift")
 
 swiftc -O \
+    -sdk "${SDK_PATH}" \
     -module-cache-path /tmp/cache \
     -parse-as-library \
     -target arm64-apple-macos14.0 \

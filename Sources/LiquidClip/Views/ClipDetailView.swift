@@ -266,10 +266,7 @@ public struct ClipDetailView: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Color.primary.opacity(0.02))
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
-        )
+        .adaptiveBorder(cornerRadius: 12, lineWidth: 0.5, darkOpacity: 0.08, lightOpacity: 0.08)
     }
     
     private func copyTransformedText(_ text: String, notice: String) {

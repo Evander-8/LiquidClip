@@ -34,16 +34,26 @@ public class MenuBarController: NSObject {
 
     @objc private func updateFound(_ note: Notification) {
         guard let button = statusItem?.button else { return }
+        button.layoutSubtreeIfNeeded()
         button.wantsLayer = true
         guard let layer = button.layer else { return }
 
+        let dotSize: CGFloat = 7
+        let x = max(0, button.bounds.width - dotSize - 2)
+        let y: CGFloat = layer.isGeometryFlipped ? 2 : max(0, button.bounds.height - dotSize - 2)
+
         let dot = CALayer()
         dot.name = "updateBadgeDot"
-        dot.frame = CGRect(x: layer.bounds.width - 5, y: 1, width: 7, height: 7)
+        dot.frame = CGRect(x: x, y: y, width: dotSize, height: dotSize)
         dot.backgroundColor = NSColor.systemGreen.cgColor
-        dot.cornerRadius = 3.5
-        dot.borderColor = NSColor.windowBackgroundColor.cgColor
-        dot.borderWidth = 1
+        dot.cornerRadius = dotSize / 2
+        // Subtle translucent border works cleanly over macOS 26/27 Liquid Glass transparent menu bars
+        dot.borderColor = NSColor.black.withAlphaComponent(0.22).cgColor
+        dot.borderWidth = 0.5
+        dot.shadowColor = NSColor.black.cgColor
+        dot.shadowOpacity = 0.25
+        dot.shadowRadius = 1.5
+        dot.shadowOffset = .zero
         // Remove any stale dot before adding (layer width changes with the icon)
         layer.sublayers?.filter { $0.name == "updateBadgeDot" }.forEach { $0.removeFromSuperlayer() }
         layer.addSublayer(dot)

@@ -67,6 +67,15 @@ public final class MainWindowViewModel: ObservableObject {
                 self?.handleSearchTextChanged(newQuery)
             }
             .store(in: &cancellables)
+
+        // React immediately when Accessibility / System & App Protection Override changes in System Settings
+        DistributedNotificationCenter.default()
+            .publisher(for: Notification.Name("com.apple.accessibility.api"))
+            .debounce(for: .milliseconds(250), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.refreshAccessibility()
+            }
+            .store(in: &cancellables)
     }
 
     private func recomputeSummaryMetrics(from items: [ClipItem], groups: [ClipGroup]) {
@@ -286,6 +295,7 @@ public final class MainWindowViewModel: ObservableObject {
         closeGroupModal()
         panelShowToken &+= 1
         refreshAccessibility()
+        ClipboardMonitor.shared.refreshPasteboardAccess()
     }
     
     public func onPanelDidHide() {
@@ -300,7 +310,7 @@ public final class MainWindowViewModel: ObservableObject {
     public func triggerPaste(item: ClipItem, plainTextOnly: Bool = false, onClose: @escaping () -> Void) {
         let success = PasteSimulator.shared.paste(item: item, plainTextOnly: plainTextOnly, closeAction: onClose)
         if !success {
-            showToast("已复制到剪贴板，按 ⌘V 粘贴 (开启辅助功能可自动粘贴)")
+            showToast("已复制到剪贴板，按 ⌘V 粘贴（授权「\(PasteSimulator.permissionPaneTitle)」可自动粘贴）")
         }
     }
     

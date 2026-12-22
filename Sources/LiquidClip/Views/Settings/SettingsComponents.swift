@@ -73,10 +73,7 @@ public struct SettingsGroupCard<Content: View>: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Color.primary.opacity(0.04))
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(Color.white.opacity(0.09), lineWidth: 0.6)
-            )
+            .adaptiveBorder(cornerRadius: 12, lineWidth: 0.6, darkOpacity: 0.09, lightOpacity: 0.09)
             
             if let footer = footer {
                 Text(footer)
@@ -203,8 +200,19 @@ public struct HotkeyRecorderPill: View {
                             .fill(isRecording ? Color.accentColor : Color.primary.opacity(0.06))
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .stroke(isRecording ? Color.accentColor.opacity(0.6) : Color.white.opacity(0.14), lineWidth: 0.6)
+                        Group {
+                            if isRecording {
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .stroke(Color.accentColor.opacity(0.6), lineWidth: 0.6)
+                            } else {
+                                AdaptiveHairlineStroke(
+                                    shape: RoundedRectangle(cornerRadius: 7, style: .continuous),
+                                    lineWidth: 0.6,
+                                    darkOpacity: 0.14,
+                                    lightOpacity: 0.12
+                                )
+                            }
+                        }
                     )
                 }
                 .buttonStyle(.plain)

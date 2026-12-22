@@ -89,10 +89,7 @@ public struct NewGroupModal: View {
                     .padding(8)
                     .background(Color.primary.opacity(0.05))
                     .cornerRadius(8)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.white.opacity(0.15), lineWidth: 0.8)
-                    )
+                    .adaptiveBorder(cornerRadius: 8, lineWidth: 0.8, darkOpacity: 0.15, lightOpacity: 0.12)
             }
             
             // Icon Selector: Scrollable multi-row grid
@@ -140,10 +137,7 @@ public struct NewGroupModal: View {
                 .frame(height: 120)
                 .background(Color.primary.opacity(0.03))
                 .cornerRadius(10)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(Color.white.opacity(0.1), lineWidth: 0.8)
-                )
+                .adaptiveBorder(cornerRadius: 10, lineWidth: 0.8, darkOpacity: 0.10, lightOpacity: 0.09)
             }
             
             // Action Buttons
@@ -174,15 +168,8 @@ public struct NewGroupModal: View {
         }
         .padding(20)
         .frame(width: 400)
-        .background(
-            VisualEffectBlur(material: .hudWindow, blendingMode: .behindWindow, state: .active)
-        )
-        .cornerRadius(14)
-        .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(Color.white.opacity(0.2), lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.25), radius: 20)
+        .adaptiveModalSurface(cornerRadius: 14)
+        .shadow(color: Color.black.opacity(0.22), radius: 20)
     }
     
     private func submitAndFinish() {

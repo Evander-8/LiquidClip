@@ -95,10 +95,7 @@ public struct ImageInspectorView: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 160, maxHeight: 290)
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .stroke(Color.white.opacity(0.12), lineWidth: 0.5)
-            )
+            .adaptiveBorder(cornerRadius: 10, lineWidth: 0.5, darkOpacity: 0.12, lightOpacity: 0.10)
             
             // Action Buttons
             HStack(spacing: 8) {
@@ -168,7 +165,7 @@ public struct ImageInspectorView: View {
                 .padding(10)
                 .background(Color.primary.opacity(0.04))
                 .cornerRadius(8)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
+                .adaptiveBorder(cornerRadius: 8, lineWidth: 0.5, darkOpacity: 0.08, lightOpacity: 0.08)
             }
         }
         .task(id: item.id) {

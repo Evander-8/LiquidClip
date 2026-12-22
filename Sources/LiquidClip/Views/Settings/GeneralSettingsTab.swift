@@ -43,7 +43,12 @@ public struct GeneralSettingsTab: View {
                 )
             }
             
-            SettingsGroupCard(title: "启动与界面交互") {
+            SettingsGroupCard(
+                title: "启动与界面交互",
+                footer: LoginService.requiresApproval
+                    ? "系统已登记开机自启，请前往「系统设置 → 通用 → 登录项与扩展」中批准运行。"
+                    : nil
+            ) {
                 SettingsToggleRow(
                     icon: "power",
                     iconColor: .green,

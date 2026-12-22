@@ -221,10 +221,21 @@ public struct ClipRowView: View, Equatable {
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(isSelected ? Color.accentColor.opacity(0.18) : (isHovered ? Color.primary.opacity(0.05) : Color.clear))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(isSelected ? Color.accentColor.opacity(0.4) : (isHovered ? Color.white.opacity(0.1) : Color.clear), lineWidth: 1)
-                )
+                    .overlay(
+                        Group {
+                            if isSelected {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .stroke(Color.accentColor.opacity(0.4), lineWidth: 1)
+                            } else if isHovered {
+                                AdaptiveHairlineStroke(
+                                    shape: RoundedRectangle(cornerRadius: 8, style: .continuous),
+                                    lineWidth: 1,
+                                    darkOpacity: 0.10,
+                                    lightOpacity: 0.09
+                                )
+                            }
+                        }
+                    )
         )
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
@@ -329,10 +340,7 @@ private struct AsyncThumbnailView: View {
                     .aspectRatio(contentMode: .fill)
                     .frame(width: 26, height: 26)
                     .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .stroke(Color.white.opacity(0.15), lineWidth: 0.5)
-                    )
+                    .adaptiveBorder(cornerRadius: 5, lineWidth: 0.5, darkOpacity: 0.15, lightOpacity: 0.12)
             } else {
                 AppIconView(bundleId: item.sourceAppBundleId, size: 22)
             }

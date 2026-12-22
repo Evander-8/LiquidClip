@@ -1,6 +1,6 @@
 /**
- * [INPUT]: 依赖 NSPasteboard、NSWorkspace、AppSettings、PasteSimulator 与 StorageManager 异步入库接口
- * [OUTPUT]: 提供全局单例 ClipboardMonitor，监听系统剪贴板变化与划词复制，过滤隐私/瞬态类型与排除应用后分类入库（含严格色彩识别）
+ * [INPUT]: 依赖 NSPasteboard（含 macOS 15.4+ accessBehavior）、NSWorkspace、AppSettings、PasteSimulator 与 StorageManager 异步入库接口
+ * [OUTPUT]: 提供全局可观察单例 ClipboardMonitor，监听系统剪贴板变化与划词复制、上报剪贴板读取权限状态并过滤隐私/瞬态类型后分类入库
  * [POS]: 剪贴板采集引擎，在后台持续运行并将标准化的 ClipItem 或异步图像任务交付 StorageManager
  * [PROTOCOL]: Update this header on change, then check GEMINI.md
  */
@@ -8,9 +8,45 @@
 import Foundation
 import AppKit
 
+public enum PasteboardAccessState: String, Sendable {
+    case defaultBehavior = "default"
+    case ask = "ask"
+    case alwaysAllow = "alwaysAllow"
+    case alwaysDeny = "alwaysDeny"
+    case unsupported = "unsupported"
+
+    public var displayLabel: String {
+        switch self {
+        case .defaultBehavior: return "默认（首次询问）"
+        case .ask: return "每次询问"
+        case .alwaysAllow: return "始终允许"
+        case .alwaysDeny: return "已拒绝"
+        case .unsupported: return "系统未限制"
+        }
+    }
+}
+
 @MainActor
-public class ClipboardMonitor {
+public class ClipboardMonitor: ObservableObject {
     public static let shared = ClipboardMonitor()
+
+    public static let pasteboardPrivacySettingsURL = URL(
+        string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Pasteboard"
+    )
+    private static let legacyPasteboardPrivacySettingsURL = URL(
+        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Pasteboard"
+    )
+
+    public static func openPasteboardPrivacySettings() {
+        if let url = pasteboardPrivacySettingsURL, NSWorkspace.shared.open(url) {
+            return
+        }
+        if let fallback = legacyPasteboardPrivacySettingsURL {
+            NSWorkspace.shared.open(fallback)
+        }
+    }
+
+    @Published public private(set) var pasteboardAccess: PasteboardAccessState = .unsupported
     
     private let pasteboard = NSPasteboard.general
     private var lastChangeCount: Int = 0
@@ -32,10 +68,35 @@ public class ClipboardMonitor {
     
     private init() {
         self.lastChangeCount = pasteboard.changeCount
+        refreshPasteboardAccess()
+    }
+
+    public func refreshPasteboardAccess() {
+        let next: PasteboardAccessState
+        if #available(macOS 15.4, *) {
+            switch pasteboard.accessBehavior {
+            case .default:
+                next = .defaultBehavior
+            case .ask:
+                next = .ask
+            case .alwaysAllow:
+                next = .alwaysAllow
+            case .alwaysDeny:
+                next = .alwaysDeny
+            @unknown default:
+                next = .defaultBehavior
+            }
+        } else {
+            next = .unsupported
+        }
+        if pasteboardAccess != next {
+            pasteboardAccess = next
+        }
     }
     
     public func startMonitoring() {
         self.lastChangeCount = pasteboard.changeCount
+        refreshPasteboardAccess()
         // Poll every 0.4 seconds with tolerance to allow macOS timer coalescing
         let pollTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
@@ -89,6 +150,7 @@ public class ClipboardMonitor {
     
     private func handleGlobalMouseUp() {
         guard AppSettings.shared.enableSelectionCopy else { return }
+        guard pasteboardAccess != .alwaysDeny else { return }
         guard PasteSimulator.shared.isAccessibilityTrusted else { return }
         
         let frontApp = NSWorkspace.shared.frontmostApplication
@@ -130,6 +192,12 @@ public class ClipboardMonitor {
         // If this copy was initiated by LiquidClip itself (e.g. during paste action), skip reprocessing
         if isSelfCopying {
             isSelfCopying = false
+            return
+        }
+
+        // Respect macOS 15.4+/26/27 pasteboard privacy without triggering repeated blocked reads
+        refreshPasteboardAccess()
+        if pasteboardAccess == .alwaysDeny {
             return
         }
         

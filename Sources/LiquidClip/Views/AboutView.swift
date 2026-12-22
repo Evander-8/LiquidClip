@@ -24,11 +24,11 @@ public struct AboutView: View {
     }
     
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
     }
     
     private var appBuild: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "8"
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "11"
     }
     
     private var repoURL: URL {
@@ -209,8 +209,19 @@ public struct AboutView: View {
                 .fill(checker.latestVersion != nil ? Color.green.opacity(0.09) : Color.primary.opacity(0.04))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke(checker.latestVersion != nil ? Color.green.opacity(0.28) : Color.white.opacity(0.09), lineWidth: 0.6)
+            Group {
+                if checker.latestVersion != nil {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .stroke(Color.green.opacity(0.28), lineWidth: 0.6)
+                } else {
+                    AdaptiveHairlineStroke(
+                        shape: RoundedRectangle(cornerRadius: 11, style: .continuous),
+                        lineWidth: 0.6,
+                        darkOpacity: 0.09,
+                        lightOpacity: 0.09
+                    )
+                }
+            }
         )
     }
     
@@ -230,7 +241,7 @@ public struct AboutView: View {
         .padding(.vertical, 10)
         .padding(.horizontal, 6)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.04)))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
+        .adaptiveBorder(cornerRadius: 10, lineWidth: 0.5, darkOpacity: 0.08, lightOpacity: 0.08)
     }
     
     private func actionPill(
@@ -251,7 +262,7 @@ public struct AboutView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6.5)
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.09), lineWidth: 0.5))
+            .adaptiveBorder(cornerRadius: 8, lineWidth: 0.5, darkOpacity: 0.09, lightOpacity: 0.09)
         }
         .buttonStyle(.plain)
     }
@@ -263,7 +274,8 @@ public struct AboutView: View {
         macOS: \(osVersion)
         Items: \(storage.items.count), Groups: \(storage.groups.count)
         AutoOCR: \(settings.enableAutoOCR), PrivacyMode: \(settings.privacyMode)
-        Accessibility: \(PasteSimulator.shared.isAccessibilityTrusted)
+        Accessibility (\(PasteSimulator.permissionPaneTitle)): \(PasteSimulator.shared.isAccessibilityTrusted)
+        PasteboardAccess: \(ClipboardMonitor.shared.pasteboardAccess.rawValue)
         """
         ClipboardMonitor.shared.isSelfCopying = true
         let pb = NSPasteboard.general

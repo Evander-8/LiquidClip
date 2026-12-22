@@ -211,6 +211,6 @@ public struct StorageSettingsTab: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.04)))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
+        .adaptiveBorder(cornerRadius: 10, lineWidth: 0.5, darkOpacity: 0.08, lightOpacity: 0.08)
     }
 }

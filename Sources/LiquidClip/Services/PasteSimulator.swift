@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 AppKit、CoreGraphics、ClipItem、AppSettings、ClipboardMonitor、StorageManager 与 SoundManager
- * [OUTPUT]: 提供全局单例 PasteSimulator，负责异步 PNG 剪贴板写入（含纯文本去格式）、模拟 ⌘V 自动粘贴及辅助功能权限检测/修复
+ * [OUTPUT]: 提供全局单例 PasteSimulator，负责异步 PNG 剪贴板写入（含纯文本去格式）、模拟 ⌘V 自动粘贴及 macOS 14–27.3 权限文案/深链与修复
  * [POS]: 剪贴板输出执行器，被 FloatingPanel、MainWindowView 与 SettingsView 调用
  * [PROTOCOL]: Update this header on change, then check GEMINI.md
  */
@@ -12,6 +12,35 @@ import CoreGraphics
 @MainActor
 public class PasteSimulator {
     public static let shared = PasteSimulator()
+
+    public static var isMacOS27OrLater: Bool {
+        ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+    }
+
+    public static var isMacOS27Point3OrLater: Bool {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        return v.majorVersion > 27 || (v.majorVersion == 27 && v.minorVersion >= 3)
+    }
+
+    /// System Settings permission name adapted for macOS 26 / 27.0–27.2 / 27.3+.
+    public static var permissionPaneTitle: String {
+        if isMacOS27Point3OrLater {
+            return "系统与应用保护覆盖 / 辅助功能"
+        } else if isMacOS27OrLater {
+            return "设备控制与数据访问"
+        }
+        return "辅助功能"
+    }
+
+    /// Actionable guidance footer tailored to macOS 27.3 scoped permissions.
+    public static var permissionSettingsHint: String {
+        if isMacOS27Point3OrLater {
+            return "macOS 27.3+ 已拆分为「系统与应用保护覆盖」与「辅助功能」。如需在任意应用中自动粘贴，请在设置中允许所有应用；重新编译后若开关已亮但仍未生效，可点「修复授权」重置 TCC 记录。"
+        } else if isMacOS27OrLater {
+            return "macOS 27 中该权限位于「隐私与安全性 → 设备控制与数据访问」；重新编译后若开关已亮但仍未生效，可点「修复授权」重置 TCC 记录。"
+        }
+        return "本地重新编译或升级后若系统开关已亮但仍显示未授权，可点击「修复授权」一键重置 TCC 记录。"
+    }
     
     public var previousApp: NSRunningApplication?
     
@@ -51,10 +80,14 @@ public class PasteSimulator {
         AXIsProcessTrustedWithOptions(options)
     }
     
-    // Open macOS Accessibility settings directly
+    // Open macOS Privacy & Security settings directly (prefers modern System Settings extension URL on macOS 13–27+)
     public func openAccessibilitySettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(url)
+        if let modernURL = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility"),
+           NSWorkspace.shared.open(modernURL) {
+            return
+        }
+        if let legacyURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(legacyURL)
         }
     }
     
@@ -177,11 +210,7 @@ public class PasteSimulator {
         
         // Reactivate target app (even without Accessibility so the user can press ⌘V immediately)
         if let target = targetApp, !target.isTerminated {
-            if #available(macOS 14.0, *) {
-                target.activate()
-            } else {
-                target.activate(options: .activateIgnoringOtherApps)
-            }
+            target.activate()
         }
         
         // Simulate Command+V with minimal delay (35ms) after target app gains focus

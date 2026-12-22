@@ -83,7 +83,7 @@ public struct ExcludedAppsSettingsSection: View {
                     .padding(.vertical, 5)
                     .background(Color.primary.opacity(0.05))
                     .cornerRadius(6)
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.1), lineWidth: 0.5))
+                    .adaptiveBorder(cornerRadius: 6, lineWidth: 0.5, darkOpacity: 0.10, lightOpacity: 0.10)
                 
                 Button("添加") {
                     addExcludedApp(newBundleId)
@@ -140,10 +140,7 @@ public struct ExcludedAppsSettingsSection: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Color.primary.opacity(0.04))
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.white.opacity(0.09), lineWidth: 0.6)
-        )
+        .adaptiveBorder(cornerRadius: 12, lineWidth: 0.6, darkOpacity: 0.09, lightOpacity: 0.09)
     }
     
     private func addExcludedApp(_ rawId: String) {

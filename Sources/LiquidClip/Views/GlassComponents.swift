@@ -104,8 +104,19 @@ public struct KeyboardBadge: View {
                     .fill(onAccent ? Color.white.opacity(0.22) : (isHighlighted ? Color.accentColor.opacity(0.25) : Color.primary.opacity(0.08)))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .stroke(Color.white.opacity(onAccent ? 0.35 : 0.15), lineWidth: 0.5)
+                Group {
+                    if onAccent {
+                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            .stroke(Color.white.opacity(0.35), lineWidth: 0.5)
+                    } else {
+                        AdaptiveHairlineStroke(
+                            shape: RoundedRectangle(cornerRadius: 5, style: .continuous),
+                            lineWidth: 0.5,
+                            darkOpacity: 0.15,
+                            lightOpacity: 0.12
+                        )
+                    }
+                }
             )
     }
 }
@@ -147,10 +158,7 @@ public struct LiquidSearchBar: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(Color.primary.opacity(0.05))
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(Color.white.opacity(0.12), lineWidth: 0.8)
-        )
+        .adaptiveBorder(cornerRadius: 10, lineWidth: 0.8, darkOpacity: 0.12, lightOpacity: 0.11)
         .onAppear {
             isFocused = true
         }
@@ -201,9 +209,11 @@ public struct GlassIconButton: View {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(isHovered ? Color.primary.opacity(0.1) : Color.primary.opacity(0.04))
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(Color.white.opacity(isHovered ? 0.2 : 0.08), lineWidth: 0.5)
+            .adaptiveBorder(
+                cornerRadius: 8,
+                lineWidth: 0.5,
+                darkOpacity: isHovered ? 0.20 : 0.08,
+                lightOpacity: isHovered ? 0.16 : 0.08
             )
             .scaleEffect(isHovered ? 1.03 : 1.0)
             .animation(.spring(response: 0.2, dampingFraction: 0.7), value: isHovered)

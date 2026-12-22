@@ -55,7 +55,7 @@ public struct SettingsView: View {
     public var onClose: () -> Void
     
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
     }
     
     public init(onClose: @escaping () -> Void) {
@@ -157,26 +157,8 @@ public struct SettingsView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: 640, height: 470)
-        .background(
-            VisualEffectBlur(material: .hudWindow, blendingMode: .behindWindow, state: .active)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color.white.opacity(0.28), location: 0),
-                            .init(color: Color.white.opacity(0.08), location: 0.5),
-                            .init(color: Color.black.opacity(0.18), location: 1)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        )
-        .shadow(color: Color.black.opacity(0.26), radius: 22, y: 8)
+        .adaptiveModalSurface(cornerRadius: 16)
+        .shadow(color: Color.black.opacity(0.24), radius: 22, y: 8)
         .onAppear {
             isAccessibilityGranted = PasteSimulator.shared.isAccessibilityTrusted
         }

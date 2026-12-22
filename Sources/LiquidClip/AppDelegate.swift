@@ -12,7 +12,8 @@ public class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         
         // Setup Floating Window
-        let panel = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 820, height: 540))
+        let panelSize = NSSize(width: 820, height: 540)
+        let panel = FloatingPanel(contentRect: NSRect(origin: .zero, size: panelSize))
         let mainView = MainWindowView(
             onClose: { [weak panel] in
                 panel?.hideImmediately()
@@ -21,7 +22,7 @@ public class AppDelegate: NSObject, NSApplicationDelegate {
                 panel?.onKeyDown = handler
             }
         )
-        panel.contentView = NSHostingView(rootView: mainView)
+        panel.contentView = NativeGlassPanelHost.makeContentView(for: mainView, size: panelSize, cornerRadius: 16)
         self.floatingPanel = panel
         
         // Setup Menu Bar Status Item

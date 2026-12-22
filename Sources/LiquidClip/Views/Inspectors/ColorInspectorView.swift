@@ -25,10 +25,7 @@ public struct ColorInspectorView: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(color)
                     .frame(height: 90)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.white.opacity(0.2), lineWidth: 1)
-                    )
+                    .adaptiveBorder(cornerRadius: 12, lineWidth: 1, darkOpacity: 0.20, lightOpacity: 0.12)
                     .shadow(color: color.opacity(0.4), radius: 10, y: 5)
                 
                 VStack(spacing: 6) {

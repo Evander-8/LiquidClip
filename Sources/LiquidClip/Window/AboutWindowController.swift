@@ -1,6 +1,6 @@
 /**
- * [INPUT]: 依赖 AppKit NSPanel、SwiftUI、VisualEffectBlur 与 AboutView
- * [OUTPUT]: 提供独立液态玻璃关于窗口控制器 AboutWindowController
+ * [INPUT]: 依赖 AppKit NSPanel、SwiftUI、NativeGlassPanelHost/VisualEffectBlur 与 AboutView
+ * [OUTPUT]: 提供独立液态玻璃关于窗口控制器 AboutWindowController（macOS 26+ 原生 NSGlassEffectView 宿主）
  * [POS]: 菜单栏「关于 LiquidClip」的专用单实例浮窗容器
  * [PROTOCOL]: Update this header on change, then check GEMINI.md
  */
@@ -19,48 +19,66 @@ public final class AboutWindowController {
     public func show() {
         if let existing = panel {
             existing.center()
+            existing.invalidateShadow()
             existing.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
+            NSApp.activate()
             return
         }
         
-        let panel = AboutPanel(contentRect: NSRect(x: 0, y: 0, width: 430, height: 470))
+        let panelSize = NSSize(width: 430, height: 470)
+        let panel = AboutPanel(contentRect: NSRect(origin: .zero, size: panelSize))
         panel.onEscape = { [weak self] in
             self?.close()
         }
         
-        let content = AboutView(showsCloseButton: true) { [weak self] in
+        let rootView = AboutPanelContent(size: panelSize) { [weak self] in
             self?.close()
         }
-        .padding(22)
-        .frame(width: 430, height: 470)
-        .background(VisualEffectBlur(material: .hudWindow, blendingMode: .behindWindow, state: .active))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color.white.opacity(0.28), location: 0),
-                            .init(color: Color.white.opacity(0.08), location: 0.5),
-                            .init(color: Color.black.opacity(0.2), location: 1)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        )
-        
-        panel.contentView = NSHostingView(rootView: content)
+        panel.contentView = NativeGlassPanelHost.makeContentView(for: rootView, size: panelSize, cornerRadius: 16)
         panel.center()
+        panel.invalidateShadow()
         panel.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
         self.panel = panel
     }
     
     public func close() {
         panel?.orderOut(nil)
+    }
+}
+
+private struct AboutPanelContent: View {
+    @Environment(\.usesNativeWindowGlass) private var usesNativeWindowGlass
+    let size: NSSize
+    let onClose: () -> Void
+
+    var body: some View {
+        let base = AboutView(showsCloseButton: true, onClose: onClose)
+            .padding(22)
+            .frame(width: size.width, height: size.height)
+
+        if usesNativeWindowGlass {
+            base
+        } else {
+            base
+                .background(VisualEffectBlur(material: .hudWindow, blendingMode: .behindWindow, state: .active))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: Color.white.opacity(0.28), location: 0),
+                                    .init(color: Color.white.opacity(0.08), location: 0.5),
+                                    .init(color: Color.black.opacity(0.2), location: 1)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1
+                        )
+                )
+        }
     }
 }
 

@@ -1,7 +1,7 @@
 /**
- * [INPUT]: 依赖 MainWindowViewModel（缓存派生列表与指标）、StorageManager、AppSettings、UpdateChecker、PasteSimulator 与各子视图组件
- * [OUTPUT]: 提供主窗口根视图 MainWindowView，负责液态玻璃布局呈现与事件绑定
- * [POS]: 应用核心 UI 容器，被 AppDelegate 挂载于 FloatingPanel 的 NSHostingView 中
+ * [INPUT]: 依赖 MainWindowViewModel（缓存派生列表与指标）、StorageManager、ClipboardMonitor、AppSettings、UpdateChecker、PasteSimulator 与各子视图组件
+ * [OUTPUT]: 提供主窗口根视图 MainWindowView，兼容 macOS 26/27 原生 Liquid Glass 面板宿主、剪贴板隐私提示横幅与深浅色自适应描边
+ * [POS]: 应用核心 UI 容器，被 AppDelegate 通过 NativeGlassPanelHost 挂载于 FloatingPanel
  * [PROTOCOL]: Update this header on change, then check GEMINI.md
  */
 
@@ -9,7 +9,9 @@ import SwiftUI
 import AppKit
 
 public struct MainWindowView: View {
+    @Environment(\.usesNativeWindowGlass) private var usesNativeWindowGlass
     @ObservedObject private var storage = StorageManager.shared
+    @ObservedObject private var clipboardMonitor = ClipboardMonitor.shared
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var updateChecker = UpdateChecker.shared
     @StateObject private var viewModel = MainWindowViewModel()
@@ -28,28 +30,31 @@ public struct MainWindowView: View {
         let currentId = selectedItem?.id
         
         return ZStack {
-            // Native Frosted Liquid Glass Background
-            VisualEffectBlur(material: .hudWindow, blendingMode: .behindWindow, state: .active)
+            if !usesNativeWindowGlass {
+                // Native Frosted Liquid Glass Background (macOS 14–15 fallback)
+                VisualEffectBlur(material: .hudWindow, blendingMode: .behindWindow, state: .active)
+                    .edgesIgnoringSafeArea(.all)
+                
+                // Specular reflection gradient at the top edge
+                VStack {
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color.white.opacity(0.18), location: 0),
+                            .init(color: Color.white.opacity(0.04), location: 0.5),
+                            .init(color: Color.clear, location: 1.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 3)
+                    Spacer()
+                }
                 .edgesIgnoringSafeArea(.all)
-            
-            // Specular reflection gradient at the top edge
-            VStack {
-                LinearGradient(
-                    stops: [
-                        .init(color: Color.white.opacity(0.18), location: 0),
-                        .init(color: Color.white.opacity(0.04), location: 0.5),
-                        .init(color: Color.clear, location: 1.0)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: 3)
-                Spacer()
             }
-            .edgesIgnoringSafeArea(.all)
             
             VStack(spacing: 0) {
                 updateBanner
+                pasteboardDeniedBanner
                 accessibilityBanner
                 topBar(currentItems: currentItems)
                 
@@ -144,32 +149,15 @@ public struct MainWindowView: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .background(VisualEffectBlur(material: .hudWindow, blendingMode: .behindWindow, state: .active))
-                    .clipShape(Capsule())
-                    .overlay(Capsule().stroke(Color.white.opacity(0.2), lineWidth: 1))
-                    .shadow(color: Color.black.opacity(0.2), radius: 10)
+                    .adaptiveGlassCapsule()
+                    .shadow(color: Color.black.opacity(0.18), radius: 10)
                     .padding(.bottom, 45)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
         }
         .frame(width: 820, height: 540)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color.white.opacity(0.28), location: 0),
-                            .init(color: Color.white.opacity(0.08), location: 0.5),
-                            .init(color: Color.black.opacity(0.2), location: 1)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        )
+        .modifier(LegacyPanelFrameModifier(enabled: !usesNativeWindowGlass))
         .onAppear {
             if viewModel.selectedItemId == nil {
                 viewModel.selectedItemId = viewModel.displayedItems.first?.id
@@ -228,13 +216,41 @@ public struct MainWindowView: View {
     }
     
     @ViewBuilder
+    private var pasteboardDeniedBanner: some View {
+        if clipboardMonitor.pasteboardAccess == .alwaysDeny {
+            HStack(spacing: 8) {
+                Image(systemName: "xmark.shield.fill")
+                    .font(.system(size: 11))
+                    .foregroundColor(.red)
+                Text("系统已拒绝 LiquidClip 读取剪贴板，请在「隐私与安全性 → 剪贴板」设为「始终允许」")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.primary.opacity(0.9))
+                Spacer()
+                Button("去设置") {
+                    ClipboardMonitor.openPasteboardPrivacySettings()
+                }
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(.red)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2.5)
+                .background(Color.red.opacity(0.14))
+                .cornerRadius(5)
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .background(Color.red.opacity(0.10))
+        }
+    }
+
+    @ViewBuilder
     private var accessibilityBanner: some View {
         if settings.autoPasteOnSelect && !viewModel.isAccessibilityGranted && !viewModel.dismissedAccessibilityBanner {
             HStack(spacing: 8) {
                 Image(systemName: "hand.raised.fill")
                     .font(.system(size: 11))
                     .foregroundColor(.orange)
-                Text("未开启辅助功能权限，选中记录将仅复制（需手动 ⌘V 粘贴）")
+                Text("未授权「\(PasteSimulator.permissionPaneTitle)」，选中记录将仅复制（需手动 ⌘V 粘贴）")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.primary.opacity(0.9))
                 Spacer()
@@ -308,7 +324,7 @@ public struct MainWindowView: View {
                         .padding(.vertical, 4.5)
                         .background(Color.primary.opacity(0.04))
                         .cornerRadius(12)
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
+                        .adaptiveBorder(cornerRadius: 12, lineWidth: 0.5, darkOpacity: 0.09, lightOpacity: 0.09)
                     }
                     .buttonStyle(.plain)
                     .help("新建自定义分组 (防清理保护)")
@@ -423,7 +439,15 @@ public struct MainWindowView: View {
             .padding(.horizontal, 9)
             .padding(.vertical, 4.5)
             .background(Capsule().fill(isSelected ? Color.accentColor : Color.primary.opacity(0.04)))
-            .overlay(Capsule().stroke(isSelected ? Color.accentColor.opacity(0.5) : Color.white.opacity(0.08), lineWidth: 0.5))
+            .overlay(
+                Group {
+                    if isSelected {
+                        Capsule().stroke(Color.accentColor.opacity(0.5), lineWidth: 0.5)
+                    } else {
+                        AdaptiveHairlineStroke(shape: Capsule(), lineWidth: 0.5, darkOpacity: 0.09, lightOpacity: 0.09)
+                    }
+                }
+            )
         }
         .buttonStyle(.plain)
         .animation(.easeInOut(duration: 0.15), value: isSelected)
@@ -453,7 +477,15 @@ public struct MainWindowView: View {
             .padding(.horizontal, 9)
             .padding(.vertical, 4.5)
             .background(Capsule().fill(isSelected ? Color.accentColor : Color.primary.opacity(0.06)))
-            .overlay(Capsule().stroke(isSelected ? Color.accentColor.opacity(0.5) : Color.white.opacity(0.12), lineWidth: 0.5))
+            .overlay(
+                Group {
+                    if isSelected {
+                        Capsule().stroke(Color.accentColor.opacity(0.5), lineWidth: 0.5)
+                    } else {
+                        AdaptiveHairlineStroke(shape: Capsule(), lineWidth: 0.5, darkOpacity: 0.12, lightOpacity: 0.10)
+                    }
+                }
+            )
         }
         .buttonStyle(.plain)
         .animation(.easeInOut(duration: 0.15), value: isSelected)
@@ -499,6 +531,34 @@ public struct MainWindowView: View {
             Text(label)
                 .font(.system(size: 10))
                 .foregroundColor(.secondary)
+        }
+    }
+}
+
+private struct LegacyPanelFrameModifier: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: Color.white.opacity(0.28), location: 0),
+                                    .init(color: Color.white.opacity(0.08), location: 0.5),
+                                    .init(color: Color.black.opacity(0.2), location: 1)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1
+                        )
+                )
+        } else {
+            content
         }
     }
 }

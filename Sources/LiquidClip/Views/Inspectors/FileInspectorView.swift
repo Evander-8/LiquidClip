@@ -86,7 +86,7 @@ private struct AsyncFileImageCard: View {
                     .aspectRatio(contentMode: .fit)
                     .frame(maxHeight: 280)
                     .cornerRadius(8)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.15), lineWidth: 0.5))
+                    .adaptiveBorder(cornerRadius: 8, lineWidth: 0.5, darkOpacity: 0.15, lightOpacity: 0.12)
             } else {
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
